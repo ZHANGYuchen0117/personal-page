@@ -41,11 +41,63 @@
   color: var(--c-invert-fg);
 }
 
+/* 报名弹窗里的「多选 / 单选」块（V8 健身搭子：周几、训练类型）
+   跟上面的 .fb-chip 不是一套东西 —— 那是反馈类型的按钮式单选，
+   这里是 label + 隐藏 input，靠 :checked 上色，表单 reset() 时能一起清干净。
+   类名分开还有个好处：不会把「反馈按钮高度」这类全局断言带偏。 */
+.fb-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fb-pick {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.fb-pick input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  pointer-events: none;
+}
+.fb-pick span {
+  display: block;
+  padding: 7px 11px;
+  font-size: .84rem;
+  line-height: 1.35;
+  color: var(--c-text-2);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border-2);
+  border-radius: 999px;
+  white-space: nowrap;
+  transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+.fb-pick:hover span { border-color: var(--c-text-3); }
+.fb-pick input:checked + span {
+  background: var(--c-invert-bg);
+  border-color: var(--c-invert-bg);
+  color: var(--c-invert-fg);
+}
+.fb-pick input:focus-visible + span {
+  outline: 2px solid var(--c-text-3);
+  outline-offset: 2px;
+}
+
+/* 报名弹窗尽量一屏放下：只收紧这个弹窗里的字段间距 */
+#signupFitnessFields .fb-field { margin-bottom: 14px; }
+#signupFitnessFields .fb-field > label { margin-bottom: 7px; }
+
 /* 注意：注册表单里的手机号(tel)/邮箱(email)也必须覆盖，否则会掉回浏览器默认样式 */
 .fb-field textarea,
 .fb-field input[type="text"],
 .fb-field input[type="tel"],
-.fb-field input[type="email"] {
+.fb-field input[type="email"],
+.fb-field input[type="datetime-local"],
+.fb-field select {
   width: 100%;
   font: inherit;
   font-size: .92rem;
@@ -63,6 +115,15 @@
 }
 
 .fb-field textarea { min-height: 110px; }
+
+/* 上面那条统一关掉了原生外观，select 要把下拉箭头补回来，否则看不出能点 */
+.fb-field select {
+  appearance: auto;
+  -webkit-appearance: auto;
+  padding-right: 12px;
+  cursor: pointer;
+}
+
 .fb-field textarea::placeholder,
 .fb-field input[type="text"]::placeholder,
 .fb-field input[type="tel"]::placeholder,

@@ -646,9 +646,47 @@
         <input type="text" id="signupName" placeholder="1-20 个字" maxlength="20" autocomplete="off">
       </div>
 
-      <div class="fb-field">
+      <div class="fb-field" id="signupTimeField">
         <label for="signupTime">参加时间</label>
         <input type="datetime-local" id="signupTime">
+      </div>
+
+      <!-- 健身搭子：不问具体某天几点，问训练节奏（V8） -->
+      <div id="signupFitnessFields" hidden>
+        <div class="fb-field">
+          <label for="signupFreq">一周几练</label>
+          <select id="signupFreq">
+            <option value="">选一下</option>
+            <option value="1">1 练</option>
+            <option value="2">2 练</option>
+            <option value="3">3 练</option>
+            <option value="4">4 练</option>
+            <option value="5">5 练</option>
+            <option value="6">6 练</option>
+            <option value="7">7 练</option>
+          </select>
+        </div>
+
+        <div class="fb-field">
+          <label id="signupDaysLabel">一般是周几</label>
+          <div class="fb-picks" id="signupDays" role="group" aria-labelledby="signupDaysLabel">
+            <label class="fb-pick"><input type="checkbox" value="周一"><span>周一</span></label>
+            <label class="fb-pick"><input type="checkbox" value="周二"><span>周二</span></label>
+            <label class="fb-pick"><input type="checkbox" value="周三"><span>周三</span></label>
+            <label class="fb-pick"><input type="checkbox" value="周四"><span>周四</span></label>
+            <label class="fb-pick"><input type="checkbox" value="周五"><span>周五</span></label>
+            <label class="fb-pick"><input type="checkbox" value="周六"><span>周六</span></label>
+            <label class="fb-pick"><input type="checkbox" value="周日"><span>周日</span></label>
+          </div>
+        </div>
+
+        <div class="fb-field">
+          <label id="signupTypesLabel">训练类型</label>
+          <div class="fb-picks" id="signupTypes" role="radiogroup" aria-labelledby="signupTypesLabel">
+            <label class="fb-pick"><input type="radio" name="signupType" value="肌肥大训练"><span>肌肥大训练</span></label>
+            <label class="fb-pick"><input type="radio" name="signupType" value="功能性训练"><span>功能性训练</span></label>
+          </div>
+        </div>
       </div>
 
       <button type="submit" class="fb-submit" id="signupSubmit">提交报名</button>

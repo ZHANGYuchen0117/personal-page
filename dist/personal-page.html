@@ -681,11 +681,63 @@
   color: var(--c-invert-fg);
 }
 
+/* 报名弹窗里的「多选 / 单选」块（V8 健身搭子：周几、训练类型）
+   跟上面的 .fb-chip 不是一套东西 —— 那是反馈类型的按钮式单选，
+   这里是 label + 隐藏 input，靠 :checked 上色，表单 reset() 时能一起清干净。
+   类名分开还有个好处：不会把「反馈按钮高度」这类全局断言带偏。 */
+.fb-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fb-pick {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.fb-pick input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  pointer-events: none;
+}
+.fb-pick span {
+  display: block;
+  padding: 7px 11px;
+  font-size: .84rem;
+  line-height: 1.35;
+  color: var(--c-text-2);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border-2);
+  border-radius: 999px;
+  white-space: nowrap;
+  transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+.fb-pick:hover span { border-color: var(--c-text-3); }
+.fb-pick input:checked + span {
+  background: var(--c-invert-bg);
+  border-color: var(--c-invert-bg);
+  color: var(--c-invert-fg);
+}
+.fb-pick input:focus-visible + span {
+  outline: 2px solid var(--c-text-3);
+  outline-offset: 2px;
+}
+
+/* 报名弹窗尽量一屏放下：只收紧这个弹窗里的字段间距 */
+#signupFitnessFields .fb-field { margin-bottom: 14px; }
+#signupFitnessFields .fb-field > label { margin-bottom: 7px; }
+
 /* 注意：注册表单里的手机号(tel)/邮箱(email)也必须覆盖，否则会掉回浏览器默认样式 */
 .fb-field textarea,
 .fb-field input[type="text"],
 .fb-field input[type="tel"],
-.fb-field input[type="email"] {
+.fb-field input[type="email"],
+.fb-field input[type="datetime-local"],
+.fb-field select {
   width: 100%;
   font: inherit;
   font-size: .92rem;
@@ -703,6 +755,15 @@
 }
 
 .fb-field textarea { min-height: 110px; }
+
+/* 上面那条统一关掉了原生外观，select 要把下拉箭头补回来，否则看不出能点 */
+.fb-field select {
+  appearance: auto;
+  -webkit-appearance: auto;
+  padding-right: 12px;
+  cursor: pointer;
+}
+
 .fb-field textarea::placeholder,
 .fb-field input[type="text"]::placeholder,
 .fb-field input[type="tel"]::placeholder,
@@ -2158,9 +2219,47 @@
         <input type="text" id="signupName" placeholder="1-20 个字" maxlength="20" autocomplete="off">
       </div>
 
-      <div class="fb-field">
+      <div class="fb-field" id="signupTimeField">
         <label for="signupTime">参加时间</label>
         <input type="datetime-local" id="signupTime">
+      </div>
+
+      <!-- 健身搭子：不问具体某天几点，问训练节奏（V8） -->
+      <div id="signupFitnessFields" hidden>
+        <div class="fb-field">
+          <label for="signupFreq">一周几练</label>
+          <select id="signupFreq">
+            <option value="">选一下</option>
+            <option value="1">1 练</option>
+            <option value="2">2 练</option>
+            <option value="3">3 练</option>
+            <option value="4">4 练</option>
+            <option value="5">5 练</option>
+            <option value="6">6 练</option>
+            <option value="7">7 练</option>
+          </select>
+        </div>
+
+        <div class="fb-field">
+          <label id="signupDaysLabel">一般是周几</label>
+          <div class="fb-picks" id="signupDays" role="group" aria-labelledby="signupDaysLabel">
+            <label class="fb-pick"><input type="checkbox" value="周一"><span>周一</span></label>
+            <label class="fb-pick"><input type="checkbox" value="周二"><span>周二</span></label>
+            <label class="fb-pick"><input type="checkbox" value="周三"><span>周三</span></label>
+            <label class="fb-pick"><input type="checkbox" value="周四"><span>周四</span></label>
+            <label class="fb-pick"><input type="checkbox" value="周五"><span>周五</span></label>
+            <label class="fb-pick"><input type="checkbox" value="周六"><span>周六</span></label>
+            <label class="fb-pick"><input type="checkbox" value="周日"><span>周日</span></label>
+          </div>
+        </div>
+
+        <div class="fb-field">
+          <label id="signupTypesLabel">训练类型</label>
+          <div class="fb-picks" id="signupTypes" role="radiogroup" aria-labelledby="signupTypesLabel">
+            <label class="fb-pick"><input type="radio" name="signupType" value="肌肥大训练"><span>肌肥大训练</span></label>
+            <label class="fb-pick"><input type="radio" name="signupType" value="功能性训练"><span>功能性训练</span></label>
+          </div>
+        </div>
       </div>
 
       <button type="submit" class="fb-submit" id="signupSubmit">提交报名</button>
@@ -2300,7 +2399,7 @@
         cta: {
           kind: 'fitness',
           label: '报名当健身搭子',
-          hint: '填姓名和想练的时间，报名会同步到社区，大家都能看到'
+          hint: '填姓名、一周几练、常练的周几和训练类型，报名会同步到社区'
         }
       },
       {
@@ -4171,16 +4270,21 @@ window.SUPABASE_CONFIG = {
    * 正文前面带【篮球比赛报名】/【健身搭子报名】标记，
    * 社区那边据此把这条消息画成一张报名卡。
    * ========================================================== */
+  /* mode 决定弹窗里问什么：
+       time    篮球 —— 问具体到场时间
+       fitness 健身 —— 不问某天几点，问训练节奏（一周几练 / 周几 / 训练类型） */
   const SIGNUP_KINDS = {
     basketball: {
       tag: '篮球比赛报名',
+      mode: 'time',
       title: '报名参加篮球比赛',
       sub: '填个名字和到场时间，报名会同步到社区'
     },
     fitness: {
       tag: '健身搭子报名',
+      mode: 'fitness',
       title: '报名当健身搭子',
-      sub: '填个名字和想练的时间，报名会同步到社区'
+      sub: '说说你的训练节奏，报名会同步到社区'
     }
   };
 
@@ -4188,6 +4292,11 @@ window.SUPABASE_CONFIG = {
   const signupForm = document.getElementById('signupForm');
   const signupName = document.getElementById('signupName');
   const signupTime = document.getElementById('signupTime');
+  const signupTimeField = document.getElementById('signupTimeField');
+  const signupFitnessFields = document.getElementById('signupFitnessFields');
+  const signupFreq = document.getElementById('signupFreq');
+  const signupDays = document.getElementById('signupDays');
+  const signupTypes = document.getElementById('signupTypes');
   const signupStatus = document.getElementById('signupStatus');
   const signupSubmit = document.getElementById('signupSubmit');
   let signupKind = null;
@@ -4201,6 +4310,10 @@ window.SUPABASE_CONFIG = {
     if (titleEl) titleEl.textContent = meta.title;
     if (subEl) subEl.textContent = meta.sub;
     if (signupStatus) signupStatus.textContent = '';
+    /* 换 kind 时把上一个表单的勾选和输入都清掉，别串味 */
+    if (signupForm) signupForm.reset();
+    if (signupTimeField) signupTimeField.hidden = meta.mode !== 'time';
+    if (signupFitnessFields) signupFitnessFields.hidden = meta.mode !== 'fitness';
     signupModal.hidden = false;
     document.body.style.overflow = 'hidden';
     setTimeout(function () { if (signupName) signupName.focus(); }, 120);
@@ -4211,6 +4324,19 @@ window.SUPABASE_CONFIG = {
     signupModal.hidden = true;
     /* 公告可能还开在后面，别把它需要的滚动锁解掉 */
     if (!modal || modal.hidden) document.body.style.overflow = '';
+  }
+
+  /* 健身报名：勾了几个周几、选了哪种训练 */
+  function pickedDays() {
+    if (!signupDays) return [];
+    return Array.prototype.slice.call(signupDays.querySelectorAll('input:checked'))
+      .map(function (el) { return el.value; });
+  }
+
+  function pickedType() {
+    if (!signupTypes) return '';
+    const el = signupTypes.querySelector('input:checked');
+    return el ? el.value : '';
   }
 
   /* '2026-12-10T15:00' → '2026-12-10 15:00' */
@@ -4227,6 +4353,9 @@ window.SUPABASE_CONFIG = {
     const meta = SIGNUP_KINDS[signupKind];
     const name = ((signupName && signupName.value) || '').trim();
     const when = signupTime && signupTime.value;
+    const freq = signupFreq ? signupFreq.value : '';
+    const days = pickedDays();
+    const type = pickedType();
 
     if (!name) {
       if (signupStatus) signupStatus.textContent = '先填个姓名';
@@ -4237,10 +4366,31 @@ window.SUPABASE_CONFIG = {
       if (signupStatus) signupStatus.textContent = '姓名最多 20 个字';
       return;
     }
-    if (!when) {
-      if (signupStatus) signupStatus.textContent = '选一下参加时间';
-      if (signupTime) signupTime.focus();
-      return;
+    let content;
+    if (meta.mode === 'fitness') {
+      if (!freq) {
+        if (signupStatus) signupStatus.textContent = '选一下一周练几次';
+        if (signupFreq) signupFreq.focus();
+        return;
+      }
+      if (!days.length) {
+        if (signupStatus) signupStatus.textContent = '至少选一天';
+        return;
+      }
+      if (!type) {
+        if (signupStatus) signupStatus.textContent = '选一下训练类型';
+        return;
+      }
+      /* 例：【健身搭子报名】一周 4 练 · 周一、周三、周五、周日 · 肌肥大训练 */
+      content = '【' + meta.tag + '】一周 ' + freq + ' 练 · ' +
+        days.join('、') + ' · ' + type;
+    } else {
+      if (!when) {
+        if (signupStatus) signupStatus.textContent = '选一下参加时间';
+        if (signupTime) signupTime.focus();
+        return;
+      }
+      content = '【' + meta.tag + '】参加时间：' + formatMeetTime(when);
     }
 
     const cfg = window.SUPABASE_CONFIG || {};
@@ -4249,7 +4399,6 @@ window.SUPABASE_CONFIG = {
       return;
     }
 
-    const content = '【' + meta.tag + '】参加时间：' + formatMeetTime(when);
     const lastKey = 'signup_last';
     const fingerprint = content + '|' + name;
     try {

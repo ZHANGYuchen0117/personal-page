@@ -93,16 +93,21 @@
    * 正文前面带【篮球比赛报名】/【健身搭子报名】标记，
    * 社区那边据此把这条消息画成一张报名卡。
    * ========================================================== */
+  /* mode 决定弹窗里问什么：
+       time    篮球 —— 问具体到场时间
+       fitness 健身 —— 不问某天几点，问训练节奏（一周几练 / 周几 / 训练类型） */
   const SIGNUP_KINDS = {
     basketball: {
       tag: '篮球比赛报名',
+      mode: 'time',
       title: '报名参加篮球比赛',
       sub: '填个名字和到场时间，报名会同步到社区'
     },
     fitness: {
       tag: '健身搭子报名',
+      mode: 'fitness',
       title: '报名当健身搭子',
-      sub: '填个名字和想练的时间，报名会同步到社区'
+      sub: '说说你的训练节奏，报名会同步到社区'
     }
   };
 
@@ -110,6 +115,11 @@
   const signupForm = document.getElementById('signupForm');
   const signupName = document.getElementById('signupName');
   const signupTime = document.getElementById('signupTime');
+  const signupTimeField = document.getElementById('signupTimeField');
+  const signupFitnessFields = document.getElementById('signupFitnessFields');
+  const signupFreq = document.getElementById('signupFreq');
+  const signupDays = document.getElementById('signupDays');
+  const signupTypes = document.getElementById('signupTypes');
   const signupStatus = document.getElementById('signupStatus');
   const signupSubmit = document.getElementById('signupSubmit');
   let signupKind = null;
@@ -123,6 +133,10 @@
     if (titleEl) titleEl.textContent = meta.title;
     if (subEl) subEl.textContent = meta.sub;
     if (signupStatus) signupStatus.textContent = '';
+    /* 换 kind 时把上一个表单的勾选和输入都清掉，别串味 */
+    if (signupForm) signupForm.reset();
+    if (signupTimeField) signupTimeField.hidden = meta.mode !== 'time';
+    if (signupFitnessFields) signupFitnessFields.hidden = meta.mode !== 'fitness';
     signupModal.hidden = false;
     document.body.style.overflow = 'hidden';
     setTimeout(function () { if (signupName) signupName.focus(); }, 120);
@@ -133,6 +147,19 @@
     signupModal.hidden = true;
     /* 公告可能还开在后面，别把它需要的滚动锁解掉 */
     if (!modal || modal.hidden) document.body.style.overflow = '';
+  }
+
+  /* 健身报名：勾了几个周几、选了哪种训练 */
+  function pickedDays() {
+    if (!signupDays) return [];
+    return Array.prototype.slice.call(signupDays.querySelectorAll('input:checked'))
+      .map(function (el) { return el.value; });
+  }
+
+  function pickedType() {
+    if (!signupTypes) return '';
+    const el = signupTypes.querySelector('input:checked');
+    return el ? el.value : '';
   }
 
   /* '2026-12-10T15:00' → '2026-12-10 15:00' */
@@ -149,6 +176,9 @@
     const meta = SIGNUP_KINDS[signupKind];
     const name = ((signupName && signupName.value) || '').trim();
     const when = signupTime && signupTime.value;
+    const freq = signupFreq ? signupFreq.value : '';
+    const days = pickedDays();
+    const type = pickedType();
 
     if (!name) {
       if (signupStatus) signupStatus.textContent = '先填个姓名';
@@ -159,10 +189,31 @@
       if (signupStatus) signupStatus.textContent = '姓名最多 20 个字';
       return;
     }
-    if (!when) {
-      if (signupStatus) signupStatus.textContent = '选一下参加时间';
-      if (signupTime) signupTime.focus();
-      return;
+    let content;
+    if (meta.mode === 'fitness') {
+      if (!freq) {
+        if (signupStatus) signupStatus.textContent = '选一下一周练几次';
+        if (signupFreq) signupFreq.focus();
+        return;
+      }
+      if (!days.length) {
+        if (signupStatus) signupStatus.textContent = '至少选一天';
+        return;
+      }
+      if (!type) {
+        if (signupStatus) signupStatus.textContent = '选一下训练类型';
+        return;
+      }
+      /* 例：【健身搭子报名】一周 4 练 · 周一、周三、周五、周日 · 肌肥大训练 */
+      content = '【' + meta.tag + '】一周 ' + freq + ' 练 · ' +
+        days.join('、') + ' · ' + type;
+    } else {
+      if (!when) {
+        if (signupStatus) signupStatus.textContent = '选一下参加时间';
+        if (signupTime) signupTime.focus();
+        return;
+      }
+      content = '【' + meta.tag + '】参加时间：' + formatMeetTime(when);
     }
 
     const cfg = window.SUPABASE_CONFIG || {};
@@ -171,7 +222,6 @@
       return;
     }
 
-    const content = '【' + meta.tag + '】参加时间：' + formatMeetTime(when);
     const lastKey = 'signup_last';
     const fingerprint = content + '|' + name;
     try {
