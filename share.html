@@ -2444,10 +2444,29 @@
   /* ---------- 提示词：全部由上面的数据拼出来 ---------- */
 
   /* 个人档案压成一行（出生日期 / 爱好 / 想一起学的 / 平时喜欢 / 大学目标） */
+  /* 年龄按「今天」现算 —— 两个原因：
+     1. 把「18 岁」写死在资料里，第二年就变成错的；
+     2. 只给出生日期、让模型自己推算，它经常算错（实测问「多大」答了 20 岁，
+        实际 18 岁）。
+     所以拼提示词时现算一条「年龄」，模型照着念就行。 */
+  function ageNow() {
+    const row = CONTENT.profile.filter(function (p) { return p.label === '出生日期'; })[0];
+    const m = row && String(row.value).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+    if (!m) return 0;
+    const y = +m[1], mo = +m[2] - 1, da = +m[3];   /* Date 的月份从 0 开始 */
+    const now = new Date();
+    let age = now.getFullYear() - y;
+    if (now.getMonth() < mo || (now.getMonth() === mo && now.getDate() < da)) age -= 1;
+    return age;
+  }
+
   function profileText() {
-    return CONTENT.profile.map(function (p) {
+    const rows = CONTENT.profile.map(function (p) {
       return p.label + '：' + p.value;
-    }).join('；');
+    });
+    const age = ageNow();
+    if (age > 0) rows.push('年龄：' + age + ' 岁');
+    return rows.join('；');
   }
 
   /* 本人补录的问答 = 永久写在 data.js 里的 + 运行时从云端拉到的。
@@ -2471,6 +2490,7 @@
   const UNKNOWN = '__UNKNOWN__';
 
   const RULE = '不要补充未提到的内容。' +
+    '年龄这类会随时间变的事实，直接用资料里给出的数字，不要自己从出生日期推算。' +
     '如果上面的资料里完全没有答案，你的整条回复必须只有这一串字符：' + UNKNOWN +
     '，不要写任何解释、也不要自己编。';
 
