@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>我的个人主页 · V7 · 微信消息风</title>
+<title>我的个人主页 · V8 · 微信消息风</title>
 
 <!-- V4 分享与收录：标题/描述/分享卡片/图标/站点地址 -->
 <meta name="description" content="张聿辰的个人主页：聊天式界面，可以直接问我的 AI 孪生问题，也可以看公告、到社区留言。">
@@ -21,7 +21,12 @@
 <meta name="twitter:description" content="聊天式个人主页：AI 问答、社区留言、深色模式，手机也能用。">
 <meta name="twitter:image" content="https://zhangyuchen0117.github.io/personal-page/assets/img/avatar.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23141413'/%3E%3Crect x='12' y='16' width='40' height='24' rx='10' fill='%23f3f3f2'/%3E%3Ccircle cx='24' cy='28' r='2.8' fill='%23141413'/%3E%3Ccircle cx='32' cy='28' r='2.8' fill='%23141413'/%3E%3Ccircle cx='40' cy='28' r='2.8' fill='%23141413'/%3E%3Cpath d='M22 40h13l9 10V40z' fill='%23f3f3f2'/%3E%3C/svg%3E">
-<link rel="apple-touch-icon" href="./assets/img/avatar.jpg">
+<link rel="apple-touch-icon" href="./assets/img/apple-touch-icon.png">
+
+<!-- V7：装进桌面 / 离线可打开（清单 + Service Worker，sw.js 由 app.js 注册） -->
+<link rel="manifest" href="./manifest.json">
+<meta name="apple-mobile-web-app-title" content="个人主页">
+
 <link rel="preload" as="image" href="./assets/img/avatar.jpg">
 
 <!-- 移动端：让浏览器地址栏/状态栏颜色跟随主题 -->
@@ -618,6 +623,36 @@
 
       <button type="submit" class="fb-submit" id="regSubmit">注册</button>
       <p class="fb-status" id="regStatus"></p>
+    </form>
+  </div>
+</div>
+
+<!-- ===== 报名弹窗（V8）：篮球 / 健身报名，提交后同步到社区 ===== -->
+<div class="modal" id="signupModal" hidden>
+  <div class="modal__mask" data-close-signup></div>
+  <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="signupTitle">
+    <button type="button" class="modal__close" data-close-signup aria-label="关闭">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+           stroke-width="2.4" stroke-linecap="round">
+        <path d="M6 6l12 12M18 6L6 18"/>
+      </svg>
+    </button>
+    <h2 class="modal__title" id="signupTitle">报名</h2>
+    <p class="modal__sub" id="signupSub">填个名字和参加时间</p>
+
+    <form id="signupForm" novalidate>
+      <div class="fb-field">
+        <label for="signupName">姓名</label>
+        <input type="text" id="signupName" placeholder="1-20 个字" maxlength="20" autocomplete="off">
+      </div>
+
+      <div class="fb-field">
+        <label for="signupTime">参加时间</label>
+        <input type="datetime-local" id="signupTime">
+      </div>
+
+      <button type="submit" class="fb-submit" id="signupSubmit">提交报名</button>
+      <p class="fb-status" id="signupStatus"></p>
     </form>
   </div>
 </div>

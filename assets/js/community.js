@@ -55,6 +55,10 @@
   const CACHE_KEY = 'community_cache_v1';
   const CACHE_MAX = 30;
 
+  /* V8：公告里的报名会写成一条普通消息，正文以这个标记开头。
+     命中就把这条画成「报名卡」，和闲聊区分开。 */
+  const SIGNUP_RE = /^【(篮球比赛报名|健身搭子报名)】/;
+
   /* 当前列表里有哪几条消息（有序），存快照时直接用它 */
   let snapshot = [];
 
@@ -116,13 +120,64 @@
   cacheNote.hidden = true;
   listEl.insertBefore(cacheNote, refreshHint.nextSibling);
 
-  function showCacheNote(text) {
+  /* V8：连不上云端时给一个「重试」按钮。
+     故意做成 cacheNote 的兄弟节点、而不是塞进去 —— 提示条的文字内容保持干净，
+     以前的断言和文案都不用动。 */
+  const retryBtn = document.createElement('button');
+  retryBtn.type = 'button';
+  retryBtn.className = 'community__retry';
+  retryBtn.textContent = '重试';
+  retryBtn.hidden = true;
+  listEl.insertBefore(retryBtn, cacheNote.nextSibling);
+
+  function showCacheNote(text, canRetry) {
     cacheNote.textContent = text;
     cacheNote.hidden = false;
+    retryBtn.hidden = !canRetry;
   }
   function hideCacheNote() {
     cacheNote.hidden = true;
+    retryBtn.hidden = true;
   }
+
+  /* 重试：再拉一次；还是不行就把提示条和按钮留在原地 */
+  retryBtn.addEventListener('click', function () {
+    retryBtn.disabled = true;
+    retryBtn.textContent = '重试中…';
+    hideCacheNote();
+
+    const job = loadedOnce ? fetchNew() : loadInitial();
+
+    job.then(function () {
+      loadedOnce = true;
+      hideCacheNote();
+    }).catch(function (e) {
+      console.error('[community]', e);
+      showCacheNote(
+        snapshot.length
+          ? '云端暂时连不上，上面是你上次看到的内容。'
+          : '云端暂时连不上，等网络恢复后会自动刷新。',
+        true
+      );
+    }).finally(function () {
+      retryBtn.disabled = false;
+      retryBtn.textContent = '重试';
+    });
+  });
+
+  /* V8：公告里报名成功后，社区要是开着就立刻把这条画出来 */
+  document.addEventListener('signup:posted', function (e) {
+    if (!isOpen) return;
+    hideCacheNote();
+    const row = e && e.detail;
+    if (row && row.id) {
+      /* 直接用接口返回的那一行，省一次请求，也不怕分页还没拉到 */
+      renderMessage(row);
+      scrollToBottom();
+      saveCache();
+    }
+    fetchNew().catch(function () {});
+  });
 
   let pullStartY = null;
   let pullDy = 0;
@@ -330,6 +385,13 @@
     row.className = 'community__msg';
     if (currentUser && msg.user_id === currentUser.id) {
       row.classList.add('is-me');
+    }
+
+    /* V8：报名消息单独一个样式（左边一道竖线 + 淡底），一眼能认出来 */
+    const signupMatch = SIGNUP_RE.exec(String(msg.content || ''));
+    if (signupMatch) {
+      row.classList.add('is-signup');
+      row.setAttribute('data-kind', signupMatch[1]);
     }
 
     const avatar = msg.avatar || DEFAULT_AVATAR;
@@ -779,7 +841,7 @@
       const hasCache = !loadedOnce && snapshot.length > 0;
       showCacheNote(hasCache
         ? '云端暂时连不上，上面是你上次看到的内容。'
-        : '云端暂时连不上，等网络恢复后会自动刷新。');
+        : '云端暂时连不上，等网络恢复后会自动刷新。', true);
     });
 
     startRealtime();

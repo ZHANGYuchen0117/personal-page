@@ -93,8 +93,43 @@
   background: var(--c-text-3);
 }
 
+/* ---------- V8：板块里的报名按钮 ---------- */
+.ann__cta-wrap { margin-top: 14px; }
+
+.ann__cta {
+  display: block;
+  width: 100%;
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--c-invert-bg);
+  color: var(--c-invert-fg);
+  font-family: inherit;
+  font-size: .88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity .18s ease, transform .12s ease;
+}
+
+.ann__cta:hover { opacity: .88; }
+.ann__cta:active { transform: scale(.985); }
+
+.ann__cta:focus-visible {
+  outline: 2px solid var(--c-text-3);
+  outline-offset: 2px;
+}
+
+.ann__cta-hint {
+  margin-top: 7px;
+  font-size: .74rem;
+  line-height: 1.5;
+  color: var(--c-text-3);
+  text-align: center;
+}
+
 /* ---------- 移动端 ---------- */
 @media (max-width: 600px) {
   .ann__section { margin-bottom: 20px; }
   .ann__list li { font-size: .84rem; }
+  .ann__cta { padding: 12px 16px; font-size: .9rem; }
 }

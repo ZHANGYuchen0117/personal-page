@@ -7,7 +7,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>我的个人主页 · V7 · 微信消息风</title>
+<title>我的个人主页 · V8 · 微信消息风</title>
 
 <!-- V4 分享与收录：标题/描述/分享卡片/图标/站点地址 -->
 <meta name="description" content="张聿辰的个人主页：聊天式界面，可以直接问我的 AI 孪生问题，也可以看公告、到社区留言。">
@@ -25,6 +25,10 @@
 <meta name="twitter:description" content="聊天式个人主页：AI 问答、社区留言、深色模式，手机也能用。">
 <meta name="twitter:image" content="https://zhangyuchen0117.github.io/personal-page/assets/img/avatar.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23141413'/%3E%3Crect x='12' y='16' width='40' height='24' rx='10' fill='%23f3f3f2'/%3E%3Ccircle cx='24' cy='28' r='2.8' fill='%23141413'/%3E%3Ccircle cx='32' cy='28' r='2.8' fill='%23141413'/%3E%3Ccircle cx='40' cy='28' r='2.8' fill='%23141413'/%3E%3Cpath d='M22 40h13l9 10V40z' fill='%23f3f3f2'/%3E%3C/svg%3E">
+
+<!-- V7：装进桌面 / 离线可打开（清单 + Service Worker，sw.js 由 app.js 注册） -->
+<meta name="apple-mobile-web-app-title" content="个人主页">
+
 
 <!-- 移动端：让浏览器地址栏/状态栏颜色跟随主题 -->
 <meta name="theme-color" id="themeColor" content="#f3f3f2">
@@ -1096,6 +1100,37 @@
   pointer-events: none;
 }
 
+/* V8：连不上云端时的「重试」按钮（提示条的兄弟节点） */
+.community__retry {
+  align-self: center;
+  flex-shrink: 0;
+  margin-bottom: 6px;
+  padding: 4px 14px;
+  border: 1px solid var(--c-border-2);
+  border-radius: 999px;
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-family: inherit;
+  font-size: .74rem;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.community__retry:hover { background: var(--c-surface-2); }
+.community__retry:disabled { opacity: .55; cursor: default; }
+.community__retry[hidden] { display: none; }
+
+/* V8：报名消息（左侧一道竖线 + 淡底），和闲聊区分开 */
+.community__msg.is-signup .community__msg-body {
+  border-left: 2px solid var(--c-text-3);
+  padding-left: 9px;
+}
+
+.community__msg.is-signup .community__text {
+  font-size: .84rem;
+  color: var(--c-text-2);
+}
+
 .community__msg {
   display: flex;
   gap: 10px;
@@ -1492,10 +1527,45 @@
   background: var(--c-text-3);
 }
 
+/* ---------- V8：板块里的报名按钮 ---------- */
+.ann__cta-wrap { margin-top: 14px; }
+
+.ann__cta {
+  display: block;
+  width: 100%;
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--c-invert-bg);
+  color: var(--c-invert-fg);
+  font-family: inherit;
+  font-size: .88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity .18s ease, transform .12s ease;
+}
+
+.ann__cta:hover { opacity: .88; }
+.ann__cta:active { transform: scale(.985); }
+
+.ann__cta:focus-visible {
+  outline: 2px solid var(--c-text-3);
+  outline-offset: 2px;
+}
+
+.ann__cta-hint {
+  margin-top: 7px;
+  font-size: .74rem;
+  line-height: 1.5;
+  color: var(--c-text-3);
+  text-align: center;
+}
+
 /* ---------- 移动端 ---------- */
 @media (max-width: 600px) {
   .ann__section { margin-bottom: 20px; }
   .ann__list li { font-size: .84rem; }
+  .ann__cta { padding: 12px 16px; font-size: .9rem; }
 }
 
 </style>
@@ -2069,6 +2139,36 @@
   </div>
 </div>
 
+<!-- ===== 报名弹窗（V8）：篮球 / 健身报名，提交后同步到社区 ===== -->
+<div class="modal" id="signupModal" hidden>
+  <div class="modal__mask" data-close-signup></div>
+  <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="signupTitle">
+    <button type="button" class="modal__close" data-close-signup aria-label="关闭">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+           stroke-width="2.4" stroke-linecap="round">
+        <path d="M6 6l12 12M18 6L6 18"/>
+      </svg>
+    </button>
+    <h2 class="modal__title" id="signupTitle">报名</h2>
+    <p class="modal__sub" id="signupSub">填个名字和参加时间</p>
+
+    <form id="signupForm" novalidate>
+      <div class="fb-field">
+        <label for="signupName">姓名</label>
+        <input type="text" id="signupName" placeholder="1-20 个字" maxlength="20" autocomplete="off">
+      </div>
+
+      <div class="fb-field">
+        <label for="signupTime">参加时间</label>
+        <input type="datetime-local" id="signupTime">
+      </div>
+
+      <button type="submit" class="fb-submit" id="signupSubmit">提交报名</button>
+      <p class="fb-status" id="signupStatus"></p>
+    </form>
+  </div>
+</div>
+
 <!-- ===== 脚本（顺序不能乱） ===== -->
 <script>/* ./assets/js/data.js */
 /* ==========================================================
@@ -2086,17 +2186,34 @@
         '智能医学工程专业大一学生',
         '对 Web 开发、AI 应用和产品设计感兴趣'
       ],
-      stage: '个人主页已迭代到 V7，社区发言会在本机留一份最近记录，重新打开就能看到；AI 孪生支持持续训练'
+      stage: '个人主页已迭代到 V8：能装进桌面、断网也能打开；社区发言本机会留最近记录；AI 孪生支持持续训练'
     },
 
-    /* 个人小档案：AI 孪生回答「关于我」时的第一手资料。
-       一行一条，label 是别人可能问到的方向，value 是要点（多个用「、」分隔）。 */
+    /* ==========================================================
+     * 个人资料卡（V8）：**只给 AI 孪生用，不在页面上显示**
+     *
+     * 这张卡就是「数字孪生」的资料底本：访客问到关于我的事，
+     * 拼进提示词的就是这里的内容（见下面的 profileText()）。
+     * 所以三条规矩：
+     *   1. 只写真实、有出处的事实 —— 孪生会照着念给访客，编不得
+     *   2. 不往页面 DOM 里放，访客看不到这张卡，只在后台生效
+     *   3. 一行说清一件事，value 里多个要点用「、」分隔
+     *
+     * 想补什么就直接加一行，加完孪生立刻会答（不用改别的地方）
+     * ========================================================== */
     profile: [
+      { label: '姓名', value: '张聿辰' },
       { label: '出生日期', value: '2008 年 1 月 17 日' },
+      { label: '在读阶段', value: '智能医学工程专业大一学生' },
+      { label: '兴趣方向', value: 'Web 开发、AI 应用、产品设计' },
       { label: '爱好', value: '篮球、健身、拼乐高、折纸' },
-      { label: '以后想一起学的', value: '冲浪、滑雪、拳击' },
       { label: '平时喜欢', value: '吃美食、打游戏（和平精英）' },
-      { label: '大学阶段的目标', value: '拿到保研名额，增强自己的科研能力' }
+      { label: '以后想一起学的', value: '冲浪、滑雪、拳击' },
+      { label: '运动习惯', value: '每周 5 次力量训练，胸、背、腿、核心分开练；每次训练前后各 10 分钟热身与拉伸；每天睡 7.5 小时以上' },
+      { label: '篮球', value: '计划参加校内篮球比赛，以赛代练；近期训练偏少，想重新规律起来' },
+      { label: '大学阶段的目标', value: '拿到保研名额，增强自己的科研能力' },
+      { label: '正在做的事', value: '维护个人主页，持续做 Web 和 AI 的动手项目' },
+      { label: '怎么联系', value: '页面「联系我」里有微信二维码，扫码加好友' }
     ],
 
     /* 本人补录的问答（V6）：访客问到孪生答不上来的问题，我在后台填好答案，
@@ -2117,7 +2234,7 @@
     projects: [
       {
         name: '个人主页',
-        desc: '聊天式页面，已迭代到 V7：AI 问答（回答以页面资料为准，答不上来会记下来给我补答）、社区注册与发言（头像存云端）、消息实时推送/分页/搜索与筛选、重开页面还能看到上次的发言记录（本机快照，断网也能看）、公告栏、反馈入口、手机端适配、单文件版与内容小后台',
+        desc: '聊天式页面，已迭代到 V8：AI 问答（回答以页面资料为准，答不上来会记下来给我补答）、社区注册与发言（头像存云端）、消息实时推送/分页/搜索与筛选、重开页面还能看到上次的发言记录（本机快照，断网也能看）、公告里可直接报名打球/健身（报名同步到社区）、公告栏、反馈入口、手机端适配、可装进桌面、单文件版与内容小后台',
         link: 'https://github.com/ZHANGYuchen0117/personal-page'
       },
       { name: '校园小程序', desc: '需求调研与原型' },
@@ -2127,18 +2244,25 @@
     /* 迭代计划：版本 / 主题 / 具体事项（只写「还没做」的） */
     plan: [
       {
-        version: 'V7',
+        version: 'V8',
         theme: '更好用、更好看',
-        items: ['装进桌面：离线可用的 PWA', '多套配色方案', '内容多语言切换']
+        items: ['多套配色方案', '内容多语言切换']
       }
     ]
   };
 
   /* ==========================================================
-   * 公告栏（V5）：打开网页自动弹出，也可以从页脚「公告」进入
+   * 公告栏（V5，V8 加了报名）
    *
    * 怎么改内容：直接改下面 sections 里的文字就行，
-   * 每条 items 一行，页面上按顺序显示。
+   * 每条 items 一行，页面上按顺序显示 —— 数组顺序就是显示顺序。
+   *
+   * section.cta（V8）：给这个板块加一个报名按钮
+   *   kind  : 'basketball' | 'fitness'（对应 announcement.js 里的报名配置）
+   *   label : 按钮上的字
+   *   hint  : 按钮下面那行小字
+   *   报名填「姓名 + 参加时间」，会作为一条消息写进社区，所有人可见
+   *
    * autoShow 控制自动弹出的频率：
    *   'session'（默认）一个浏览器会话只弹一次
    *   'daily'  每天第一次打开弹一次
@@ -2146,36 +2270,46 @@
    *   'off'    不自动弹，只从页脚进入
    * ========================================================== */
   const ANNOUNCEMENT = {
-    date: '2026年10月',
+    date: '2026年12月',
     badge: '置顶',
     autoShow: 'session',
-    intro: '近况都写在这里，会随时更新。',
+    intro: '近况都写在这里，会随时更新。想打球、想一起练的，直接点下面的按钮报名。',
     sections: [
-      {
-        title: '项目进展',
-        items: [
-          '个人主页已迭代到 V7：社区发言会在本机留一份最近记录，重新打开就能看到',
-          'V6 已完成：AI 孪生可以持续训练，答不上来的问题会记下来等我补答',
-          'V7 新增：云端一时连不上时，社区也能看到上次的记录，不再一片空白',
-          '接下来：装进桌面（PWA）、多套配色方案、内容多语言切换'
-        ]
-      },
       {
         title: '篮球比赛',
         items: [
-          '篮球比赛征集队员中：想一起上场打的来找我，加个微信就行',
+          '篮球比赛征集队员中：想一起上场打的，点下面的按钮报名',
           '计划参加校内篮球比赛，以赛代练',
           '近期懒得训练了',
           '具体赛程确定后会在公告里更新'
-        ]
+        ],
+        cta: {
+          kind: 'basketball',
+          label: '报名参加篮球比赛',
+          hint: '填姓名和到场时间，报名会同步到社区，大家都能看到'
+        }
       },
       {
         title: '健身计划',
         items: [
-          '在找健身搭子：想一起练的联系我，有人互相盯着不容易半途而废',
+          '在找健身搭子：想一起练的点下面的按钮报名，有人互相盯着不容易半途而废',
           '每周 5 次力量训练，胸 / 背 / 腿 / 核心分开练',
           '每次训练前后各 10 分钟热身与拉伸',
           '保证每天 7.5 小时以上睡眠，尽量不熬夜'
+        ],
+        cta: {
+          kind: 'fitness',
+          label: '报名当健身搭子',
+          hint: '填姓名和想练的时间，报名会同步到社区，大家都能看到'
+        }
+      },
+      {
+        title: '项目进展',
+        items: [
+          '个人主页已迭代到 V8：能装进桌面、断网也能打开，公告里可以直接报名打球或健身',
+          'V7 已完成：社区发言会在本机留一份最近记录，重新打开也能看到',
+          'V6 已完成：AI 孪生可以持续训练，答不上来的问题会记下来等我补答',
+          '接下来：多套配色方案、内容多语言切换'
         ]
       },
       {
@@ -2184,14 +2318,27 @@
           '主抓专业基础课，重点是数学和编程',
           '持续做 Web 和 AI 相关的动手项目'
         ]
+      },
+      {
+        title: '网络说明',
+        items: [
+          'AI 孪生和社区都依赖云端服务，部分 Wi-Fi 网络会把它拦掉，表现为一直转圈、提示连不上',
+          '如果 Wi-Fi 下连不上，换成移动数据一般就好了',
+          '社区连不上时会先显示本机上次的记录，并给一个「重试」按钮'
+        ]
       }
     ]
   };
 
-  /* 把公告压成一行，喂给 AI —— 访客问「有什么公告」也能答对 */
+  /* 把公告压成一行，喂给 AI —— 访客问「有什么公告」也能答对。
+     V8：带报名按钮的板块要说明「可以报名」，否则孪生答不出这个入口。 */
   function announcementText() {
     return ANNOUNCEMENT.sections.map(function (s) {
-      return s.title + '：' + s.items.join('；');
+      var line = s.title + '：' + s.items.join('；');
+      if (s.cta) {
+        line += '（公告里有「' + s.cta.label + '」按钮，填姓名和参加时间即可报名，报名会同步到社区）';
+      }
+      return line;
     }).join('。');
   }
 
@@ -2343,8 +2490,8 @@
     },
 
     changelog: {
-      date: '2026年10月',
-      version: 'V7',
+      date: '2026年12月',
+      version: 'V8',
       groups: [
         {
           title: '已完成',
@@ -2375,13 +2522,17 @@
             { text: 'V6 训练 AI 孪生：录入生日 / 爱好 / 想一起学的 / 平时喜欢 / 大学目标，聊天框里问就能答', done: true },
             { text: 'V6 答不上来就回报：孪生遇到没学过的问题会记下来，我在后台补答后它立刻学会', done: true },
             { text: 'V7 社区记录保留：重新打开页面时，社区里已有的发言（自己的和别人的）会先从本机快照显示出来', done: true },
-            { text: 'V7 云端一时连不上，社区不再是一片空白：先显示本机的记录并说明情况，联网后自动刷新', done: true }
+            { text: 'V7 云端一时连不上，社区不再是一片空白：先显示本机的记录并说明情况，联网后自动刷新', done: true },
+            { text: 'V8 装进桌面：可以添加到主屏幕，断网也能打开，图标和启动画面都配好了', done: true },
+            { text: 'V8 公告里直接报名：篮球比赛、健身搭子各一个报名按钮，填姓名和参加时间，报名会同步到社区让所有人看到', done: true },
+            { text: 'V8 数字孪生的资料卡：把姓名 / 阶段 / 兴趣 / 运动习惯 / 目标补全，只给 AI 用，不在页面上显示', done: true },
+            { text: 'V8 配色收成黑白灰：整体更中性，搜索高亮换成暖灰，只保留错误状态的红色', done: true },
+            { text: 'V8 网络说明写进公告：部分 Wi-Fi 会拦云端服务，连不上时换移动数据', done: true }
           ]
         },
         {
           title: '接下来',
           items: [
-            { text: '装进桌面：离线可用的 PWA', done: false },
             { text: '多套配色方案可切换', done: false },
             { text: '内容多语言切换', done: false }
           ]
@@ -2872,6 +3023,10 @@ window.SUPABASE_CONFIG = {
   const CACHE_KEY = 'community_cache_v1';
   const CACHE_MAX = 30;
 
+  /* V8：公告里的报名会写成一条普通消息，正文以这个标记开头。
+     命中就把这条画成「报名卡」，和闲聊区分开。 */
+  const SIGNUP_RE = /^【(篮球比赛报名|健身搭子报名)】/;
+
   /* 当前列表里有哪几条消息（有序），存快照时直接用它 */
   let snapshot = [];
 
@@ -2933,13 +3088,64 @@ window.SUPABASE_CONFIG = {
   cacheNote.hidden = true;
   listEl.insertBefore(cacheNote, refreshHint.nextSibling);
 
-  function showCacheNote(text) {
+  /* V8：连不上云端时给一个「重试」按钮。
+     故意做成 cacheNote 的兄弟节点、而不是塞进去 —— 提示条的文字内容保持干净，
+     以前的断言和文案都不用动。 */
+  const retryBtn = document.createElement('button');
+  retryBtn.type = 'button';
+  retryBtn.className = 'community__retry';
+  retryBtn.textContent = '重试';
+  retryBtn.hidden = true;
+  listEl.insertBefore(retryBtn, cacheNote.nextSibling);
+
+  function showCacheNote(text, canRetry) {
     cacheNote.textContent = text;
     cacheNote.hidden = false;
+    retryBtn.hidden = !canRetry;
   }
   function hideCacheNote() {
     cacheNote.hidden = true;
+    retryBtn.hidden = true;
   }
+
+  /* 重试：再拉一次；还是不行就把提示条和按钮留在原地 */
+  retryBtn.addEventListener('click', function () {
+    retryBtn.disabled = true;
+    retryBtn.textContent = '重试中…';
+    hideCacheNote();
+
+    const job = loadedOnce ? fetchNew() : loadInitial();
+
+    job.then(function () {
+      loadedOnce = true;
+      hideCacheNote();
+    }).catch(function (e) {
+      console.error('[community]', e);
+      showCacheNote(
+        snapshot.length
+          ? '云端暂时连不上，上面是你上次看到的内容。'
+          : '云端暂时连不上，等网络恢复后会自动刷新。',
+        true
+      );
+    }).finally(function () {
+      retryBtn.disabled = false;
+      retryBtn.textContent = '重试';
+    });
+  });
+
+  /* V8：公告里报名成功后，社区要是开着就立刻把这条画出来 */
+  document.addEventListener('signup:posted', function (e) {
+    if (!isOpen) return;
+    hideCacheNote();
+    const row = e && e.detail;
+    if (row && row.id) {
+      /* 直接用接口返回的那一行，省一次请求，也不怕分页还没拉到 */
+      renderMessage(row);
+      scrollToBottom();
+      saveCache();
+    }
+    fetchNew().catch(function () {});
+  });
 
   let pullStartY = null;
   let pullDy = 0;
@@ -3147,6 +3353,13 @@ window.SUPABASE_CONFIG = {
     row.className = 'community__msg';
     if (currentUser && msg.user_id === currentUser.id) {
       row.classList.add('is-me');
+    }
+
+    /* V8：报名消息单独一个样式（左边一道竖线 + 淡底），一眼能认出来 */
+    const signupMatch = SIGNUP_RE.exec(String(msg.content || ''));
+    if (signupMatch) {
+      row.classList.add('is-signup');
+      row.setAttribute('data-kind', signupMatch[1]);
     }
 
     const avatar = msg.avatar || DEFAULT_AVATAR;
@@ -3596,7 +3809,7 @@ window.SUPABASE_CONFIG = {
       const hasCache = !loadedOnce && snapshot.length > 0;
       showCacheNote(hasCache
         ? '云端暂时连不上，上面是你上次看到的内容。'
-        : '云端暂时连不上，等网络恢复后会自动刷新。');
+        : '云端暂时连不上，等网络恢复后会自动刷新。', true);
     });
 
     startRealtime();
@@ -3907,9 +4120,24 @@ window.SUPABASE_CONFIG = {
         return '<li>' + escapeHtml(text) + '</li>';
       }).join('');
 
+      /* V8：板块下面挂报名按钮（数据里给了 cta 才有） */
+      let cta = '';
+      if (section.cta && SIGNUP_KINDS[section.cta.kind]) {
+        cta = '<div class="ann__cta-wrap">' +
+                '<button type="button" class="ann__cta" data-signup-kind="' +
+                  escapeHtml(section.cta.kind) + '">' +
+                  escapeHtml(section.cta.label || '报名') +
+                '</button>' +
+                (section.cta.hint
+                  ? '<p class="ann__cta-hint">' + escapeHtml(section.cta.hint) + '</p>'
+                  : '') +
+              '</div>';
+      }
+
       return '<section class="ann__section">' +
                '<h3 class="ann__section-title">' + escapeHtml(section.title) + '</h3>' +
                '<ul class="ann__list">' + items + '</ul>' +
+               cta +
              '</section>';
     }).join('');
   }
@@ -3931,6 +4159,163 @@ window.SUPABASE_CONFIG = {
   modal.querySelectorAll('[data-close-announcement]').forEach(function (el) {
     el.addEventListener('click', closeModal);
   });
+
+  /* ==========================================================
+   * V8 报名：篮球比赛 / 健身搭子
+   *
+   * 入口只有公告里那两个按钮，所以逻辑就放在这个文件，
+   * 不新开一个 js —— 新文件会改变单文件版的内联脚本数，得多改一处测试。
+   *
+   * 报名写到 community_messages：社区本来就是「所有人可读」的公开留言板，
+   * 写进去就等于所有人都能看到，不用建新表、也不用你再跑 SQL。
+   * 正文前面带【篮球比赛报名】/【健身搭子报名】标记，
+   * 社区那边据此把这条消息画成一张报名卡。
+   * ========================================================== */
+  const SIGNUP_KINDS = {
+    basketball: {
+      tag: '篮球比赛报名',
+      title: '报名参加篮球比赛',
+      sub: '填个名字和到场时间，报名会同步到社区'
+    },
+    fitness: {
+      tag: '健身搭子报名',
+      title: '报名当健身搭子',
+      sub: '填个名字和想练的时间，报名会同步到社区'
+    }
+  };
+
+  const signupModal = document.getElementById('signupModal');
+  const signupForm = document.getElementById('signupForm');
+  const signupName = document.getElementById('signupName');
+  const signupTime = document.getElementById('signupTime');
+  const signupStatus = document.getElementById('signupStatus');
+  const signupSubmit = document.getElementById('signupSubmit');
+  let signupKind = null;
+
+  function openSignup(kind) {
+    if (!signupModal || !signupForm || !SIGNUP_KINDS[kind]) return;
+    signupKind = kind;
+    const meta = SIGNUP_KINDS[kind];
+    const titleEl = document.getElementById('signupTitle');
+    const subEl = document.getElementById('signupSub');
+    if (titleEl) titleEl.textContent = meta.title;
+    if (subEl) subEl.textContent = meta.sub;
+    if (signupStatus) signupStatus.textContent = '';
+    signupModal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    setTimeout(function () { if (signupName) signupName.focus(); }, 120);
+  }
+
+  function closeSignup() {
+    if (!signupModal) return;
+    signupModal.hidden = true;
+    /* 公告可能还开在后面，别把它需要的滚动锁解掉 */
+    if (!modal || modal.hidden) document.body.style.overflow = '';
+  }
+
+  /* '2026-12-10T15:00' → '2026-12-10 15:00' */
+  function formatMeetTime(value) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(value || ''));
+    if (m) return m[1] + '-' + m[2] + '-' + m[3] + ' ' + m[4] + ':' + m[5];
+    return String(value || '').trim();
+  }
+
+  async function submitSignup(e) {
+    if (e) e.preventDefault();
+    if (!signupKind) return;
+
+    const meta = SIGNUP_KINDS[signupKind];
+    const name = ((signupName && signupName.value) || '').trim();
+    const when = signupTime && signupTime.value;
+
+    if (!name) {
+      if (signupStatus) signupStatus.textContent = '先填个姓名';
+      if (signupName) signupName.focus();
+      return;
+    }
+    if (name.length > 20) {
+      if (signupStatus) signupStatus.textContent = '姓名最多 20 个字';
+      return;
+    }
+    if (!when) {
+      if (signupStatus) signupStatus.textContent = '选一下参加时间';
+      if (signupTime) signupTime.focus();
+      return;
+    }
+
+    const cfg = window.SUPABASE_CONFIG || {};
+    if (!cfg.url || !cfg.anonKey) {
+      if (signupStatus) signupStatus.textContent = '后台未配置，暂时报不了名';
+      return;
+    }
+
+    const content = '【' + meta.tag + '】参加时间：' + formatMeetTime(when);
+    const lastKey = 'signup_last';
+    const fingerprint = content + '|' + name;
+    try {
+      if (localStorage.getItem(lastKey) === fingerprint) {
+        if (signupStatus) signupStatus.textContent = '这条报名已经提交过了';
+        return;
+      }
+    } catch (err) {}
+
+    if (signupSubmit) signupSubmit.disabled = true;
+    if (signupStatus) signupStatus.textContent = '提交中…';
+
+    try {
+      const res = await fetch(cfg.url + '/rest/v1/community_messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': cfg.anonKey,
+          'Authorization': 'Bearer ' + cfg.anonKey,
+          'Prefer': 'return=representation'
+        },
+        body: JSON.stringify({
+          nickname: name,
+          content: content,
+          user_id: null,
+          avatar: null
+        })
+      });
+
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const rows = await res.json();
+
+      try { localStorage.setItem(lastKey, fingerprint); } catch (err) {}
+
+      if (signupStatus) signupStatus.textContent = '报名成功，已同步到社区。';
+      if (signupForm) signupForm.reset();
+
+      /* 社区开着的话，让它立刻拉到这条（community.js 在听） */
+      document.dispatchEvent(new CustomEvent('signup:posted', {
+        detail: (rows && rows[0]) || null
+      }));
+
+      setTimeout(closeSignup, 1100);
+    } catch (err) {
+      console.error('[signup]', err);
+      if (signupStatus) signupStatus.textContent = '提交失败：可能网络拦了云端服务，换移动数据再试';
+    } finally {
+      if (signupSubmit) signupSubmit.disabled = false;
+    }
+  }
+
+  if (signupForm) signupForm.addEventListener('submit', submitSignup);
+  if (signupModal) {
+    signupModal.querySelectorAll('[data-close-signup]').forEach(function (el) {
+      el.addEventListener('click', closeSignup);
+    });
+  }
+
+  /* 公告里的按钮是动态渲染的，用事件委托，只绑一次 */
+  bodyEl.addEventListener('click', function (e) {
+    const btn = e.target && e.target.closest ? e.target.closest('[data-signup-kind]') : null;
+    if (btn) openSignup(btn.getAttribute('data-signup-kind'));
+  });
+
+  /* 方便别的模块 / 控制台调用 */
+  window.Signup = { open: openSignup };
 
   /* ---------- 自动弹出 ---------- */
   const AUTO_KEY = 'announcement_auto';
@@ -3963,7 +4348,7 @@ window.SUPABASE_CONFIG = {
   /* 等开场消息先滚出来，别一上来就盖住 */
   setTimeout(function () {
     /* 用户已经自己打开了别的弹窗，就不打扰 */
-    const busy = ['communityModal', 'feedbackModal', 'changelogModal', 'registerModal']
+    const busy = ['communityModal', 'feedbackModal', 'changelogModal', 'registerModal', 'signupModal']
       .some(function (id) {
         const m = document.getElementById(id);
         return m && !m.hidden;
@@ -3989,7 +4374,7 @@ function friendlyAIError(err) {
   if (err && err.name === 'AbortError') return 'AI 响应超时了，请稍后重试';
   const msg = String((err && err.message) || '');
   if (err instanceof TypeError || /load failed|failed to fetch|networkerror|network request failed/i.test(msg)) {
-    return '当前网络连不上 AI 服务，换个网络再试试';
+    return '当前网络连不上 AI 服务：部分 Wi-Fi 会拦截，换成移动数据试试';
   }
   if (/^API \d/.test(msg)) return 'AI 服务暂时不可用，请稍后重试';
   return msg || 'AI 暂时无法响应';
@@ -4694,8 +5079,9 @@ async function callLLM(userMessage, onChunk, onDone, onError, _isRetry) {
   /* ---------- V3 键盘操作：Esc 关闭任意弹窗 + Tab 焦点循环 ---------- */
   /* 顺序 = 叠放顺序，最后一个是「最上层」，Esc 优先关它。
      V5：补上公告栏；注册弹窗的真实 id 是 registerModal（原来写的
-     communityRegisterModal 根本取不到元素，导致注册弹窗按 Esc 关不掉） */
-  const MODALS = ['communityModal', 'feedbackModal', 'changelogModal', 'announcementModal', 'registerModal'];
+     communityRegisterModal 根本取不到元素，导致注册弹窗按 Esc 关不掉）
+     V8：报名弹窗是在公告之上打开的，排在最后 */
+  const MODALS = ['communityModal', 'feedbackModal', 'changelogModal', 'announcementModal', 'registerModal', 'signupModal'];
 
   function visibleModals() {
     return MODALS.map(function (id) { return document.getElementById(id); })
@@ -4796,6 +5182,25 @@ async function callLLM(userMessage, onChunk, onDone, onError, _isRetry) {
     vv.addEventListener('resize', update);
     vv.addEventListener('scroll', update);
     update();
+  })();
+
+  /* ---------- V7 PWA：装进桌面 + 离线也能打开 ---------- */
+  /* sw.js 负责缓存；这里只负责注册。
+     两个前置条件都不满足就直接跳过：
+       - 非 http(s)：双击打开的单文件版注册了也没用
+       - 页面没挂 manifest：单文件版构建时会把 manifest 去掉，
+         于是这里自动失效，不用为单文件版额外写判断 */
+  (function registerServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+    if (!document.querySelector('link[rel="manifest"]')) return;
+
+    window.addEventListener('load', function () {
+      /* 相对路径 = 跟着页面走，所以在 /personal-page/ 下也能找对 sw.js */
+      navigator.serviceWorker.register('sw.js').catch(function () {
+        /* 注册失败不影响正常浏览（无痕模式、或托管环境不支持） */
+      });
+    });
   })();
 })();
 </script>

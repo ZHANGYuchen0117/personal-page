@@ -72,8 +72,9 @@
   /* ---------- V3 键盘操作：Esc 关闭任意弹窗 + Tab 焦点循环 ---------- */
   /* 顺序 = 叠放顺序，最后一个是「最上层」，Esc 优先关它。
      V5：补上公告栏；注册弹窗的真实 id 是 registerModal（原来写的
-     communityRegisterModal 根本取不到元素，导致注册弹窗按 Esc 关不掉） */
-  const MODALS = ['communityModal', 'feedbackModal', 'changelogModal', 'announcementModal', 'registerModal'];
+     communityRegisterModal 根本取不到元素，导致注册弹窗按 Esc 关不掉）
+     V8：报名弹窗是在公告之上打开的，排在最后 */
+  const MODALS = ['communityModal', 'feedbackModal', 'changelogModal', 'announcementModal', 'registerModal', 'signupModal'];
 
   function visibleModals() {
     return MODALS.map(function (id) { return document.getElementById(id); })
@@ -174,5 +175,24 @@
     vv.addEventListener('resize', update);
     vv.addEventListener('scroll', update);
     update();
+  })();
+
+  /* ---------- V7 PWA：装进桌面 + 离线也能打开 ---------- */
+  /* sw.js 负责缓存；这里只负责注册。
+     两个前置条件都不满足就直接跳过：
+       - 非 http(s)：双击打开的单文件版注册了也没用
+       - 页面没挂 manifest：单文件版构建时会把 manifest 去掉，
+         于是这里自动失效，不用为单文件版额外写判断 */
+  (function registerServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+    if (!document.querySelector('link[rel="manifest"]')) return;
+
+    window.addEventListener('load', function () {
+      /* 相对路径 = 跟着页面走，所以在 /personal-page/ 下也能找对 sw.js */
+      navigator.serviceWorker.register('sw.js').catch(function () {
+        /* 注册失败不影响正常浏览（无痕模式、或托管环境不支持） */
+      });
+    });
   })();
 })();

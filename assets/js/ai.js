@@ -12,7 +12,7 @@ function friendlyAIError(err) {
   if (err && err.name === 'AbortError') return 'AI 响应超时了，请稍后重试';
   const msg = String((err && err.message) || '');
   if (err instanceof TypeError || /load failed|failed to fetch|networkerror|network request failed/i.test(msg)) {
-    return '当前网络连不上 AI 服务，换个网络再试试';
+    return '当前网络连不上 AI 服务：部分 Wi-Fi 会拦截，换成移动数据试试';
   }
   if (/^API \d/.test(msg)) return 'AI 服务暂时不可用，请稍后重试';
   return msg || 'AI 暂时无法响应';

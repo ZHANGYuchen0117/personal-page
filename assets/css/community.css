@@ -264,6 +264,37 @@
   pointer-events: none;
 }
 
+/* V8：连不上云端时的「重试」按钮（提示条的兄弟节点） */
+.community__retry {
+  align-self: center;
+  flex-shrink: 0;
+  margin-bottom: 6px;
+  padding: 4px 14px;
+  border: 1px solid var(--c-border-2);
+  border-radius: 999px;
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-family: inherit;
+  font-size: .74rem;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.community__retry:hover { background: var(--c-surface-2); }
+.community__retry:disabled { opacity: .55; cursor: default; }
+.community__retry[hidden] { display: none; }
+
+/* V8：报名消息（左侧一道竖线 + 淡底），和闲聊区分开 */
+.community__msg.is-signup .community__msg-body {
+  border-left: 2px solid var(--c-text-3);
+  padding-left: 9px;
+}
+
+.community__msg.is-signup .community__text {
+  font-size: .84rem;
+  color: var(--c-text-2);
+}
+
 .community__msg {
   display: flex;
   gap: 10px;

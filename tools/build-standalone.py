@@ -91,7 +91,10 @@ def main() -> int:
     # 单文件版是本地双击打开的：预加载没意义，桌面图标也用不上，
     # 去掉它们能让内联头像只出现一次，体积少一半
     html = re.sub(r'\n<link rel="preload" as="image" href="\./assets/img/avatar\.jpg">', '', html)
-    html = re.sub(r'\n<link rel="apple-touch-icon" href="\./assets/img/avatar\.jpg">', '', html)
+    # 桌面图标 / PWA 清单同理：单文件版旁边没有这些文件，留着只会变成失效引用
+    # （app.js 里注册 SW 前会先看有没有 manifest，去掉后注册也自动跳过）
+    html = re.sub(r'\n<link rel="apple-touch-icon" href="[^"]*">', '', html)
+    html = re.sub(r'\n<link rel="manifest" href="[^"]*">', '', html)
 
     with tempfile.TemporaryDirectory() as td:
         avatar_path = shrink_jpeg(AVATAR, Path(td))
