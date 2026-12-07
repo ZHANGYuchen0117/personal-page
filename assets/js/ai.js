@@ -11,9 +11,14 @@ const AI_CONFIG = {
 function friendlyAIError(err) {
   if (err && err.name === 'AbortError') return 'AI 响应超时了，请稍后重试';
   const msg = String((err && err.message) || '');
+  /* 请求根本没发出去（DNS 解析失败 / 连接被拒 / 断网）。
+     注意：**不要**写成「换个网络试试」——服务下线、域名失效也会走到这里，
+     让人换 Wi-Fi 只会白折腾（2026-12 就是这么误判过一次）。 */
   if (err instanceof TypeError || /load failed|failed to fetch|networkerror|network request failed/i.test(msg)) {
-    return '当前网络连不上 AI 服务：部分 Wi-Fi 会拦截，换成移动数据试试';
+    return '云端服务暂时连不上，先用本地的资料回答你';
   }
+  if (/^API 5/.test(msg)) return 'AI 服务暂时不可用（服务端出错），请稍后重试';
+  if (/^API 4/.test(msg)) return 'AI 服务拒绝了这次请求（配置或额度问题）';
   if (/^API \d/.test(msg)) return 'AI 服务暂时不可用，请稍后重试';
   return msg || 'AI 暂时无法响应';
 }

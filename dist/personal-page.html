@@ -2322,9 +2322,9 @@
       {
         title: '网络说明',
         items: [
-          'AI 孪生和社区都依赖云端服务，部分 Wi-Fi 网络会把它拦掉，表现为一直转圈、提示连不上',
-          '如果 Wi-Fi 下连不上，换成移动数据一般就好了',
-          '社区连不上时会先显示本机上次的记录，并给一个「重试」按钮'
+          'AI 孪生和社区都依赖同一个云端服务，它偶尔会连不上（在维护，或者网络到不了）',
+          '连不上时 AI 会自动改用本地资料回答；社区会先显示你上次看到的内容，并给一个「重试」按钮',
+          '页面上改不了这件事，等云端恢复就好 —— 个人资料、技能、项目、公告这些不依赖云端，照样能看'
         ]
       }
     ]
@@ -2527,7 +2527,7 @@
             { text: 'V8 公告里直接报名：篮球比赛、健身搭子各一个报名按钮，填姓名和参加时间，报名会同步到社区让所有人看到', done: true },
             { text: 'V8 数字孪生的资料卡：把姓名 / 阶段 / 兴趣 / 运动习惯 / 目标补全，只给 AI 用，不在页面上显示', done: true },
             { text: 'V8 配色收成黑白灰：整体更中性，搜索高亮换成暖灰，只保留错误状态的红色', done: true },
-            { text: 'V8 网络说明写进公告：部分 Wi-Fi 会拦云端服务，连不上时换移动数据', done: true }
+            { text: 'V8 网络说明写进公告：云端连不上时 AI 改用本地资料回答、社区可重试', done: true }
           ]
         },
         {
@@ -3124,7 +3124,7 @@ window.SUPABASE_CONFIG = {
       showCacheNote(
         snapshot.length
           ? '云端暂时连不上，上面是你上次看到的内容。'
-          : '云端暂时连不上，等网络恢复后会自动刷新。',
+          : '云端暂时连不上，稍后点「重试」再试一次。',
         true
       );
     }).finally(function () {
@@ -3809,7 +3809,7 @@ window.SUPABASE_CONFIG = {
       const hasCache = !loadedOnce && snapshot.length > 0;
       showCacheNote(hasCache
         ? '云端暂时连不上，上面是你上次看到的内容。'
-        : '云端暂时连不上，等网络恢复后会自动刷新。', true);
+        : '云端暂时连不上，稍后点「重试」再试一次。', true);
     });
 
     startRealtime();
@@ -4295,7 +4295,15 @@ window.SUPABASE_CONFIG = {
       setTimeout(closeSignup, 1100);
     } catch (err) {
       console.error('[signup]', err);
-      if (signupStatus) signupStatus.textContent = '提交失败：可能网络拦了云端服务，换移动数据再试';
+      /* 别再把「服务下线」说成「换个网络」：先判断到底是哪种失败 */
+      const raw = String((err && err.message) || '');
+      const offline = err instanceof TypeError ||
+        /failed to fetch|load failed|network/i.test(raw);
+      if (signupStatus) {
+        signupStatus.textContent = offline
+          ? '提交失败：连不上云端，报名没有保存，稍后再试'
+          : '提交失败：' + (raw.replace(/^API \d+:\s*/, '') || '稍后再试');
+      }
     } finally {
       if (signupSubmit) signupSubmit.disabled = false;
     }
@@ -4373,9 +4381,14 @@ const AI_CONFIG = {
 function friendlyAIError(err) {
   if (err && err.name === 'AbortError') return 'AI 响应超时了，请稍后重试';
   const msg = String((err && err.message) || '');
+  /* 请求根本没发出去（DNS 解析失败 / 连接被拒 / 断网）。
+     注意：**不要**写成「换个网络试试」——服务下线、域名失效也会走到这里，
+     让人换 Wi-Fi 只会白折腾（2026-12 就是这么误判过一次）。 */
   if (err instanceof TypeError || /load failed|failed to fetch|networkerror|network request failed/i.test(msg)) {
-    return '当前网络连不上 AI 服务：部分 Wi-Fi 会拦截，换成移动数据试试';
+    return '云端服务暂时连不上，先用本地的资料回答你';
   }
+  if (/^API 5/.test(msg)) return 'AI 服务暂时不可用（服务端出错），请稍后重试';
+  if (/^API 4/.test(msg)) return 'AI 服务拒绝了这次请求（配置或额度问题）';
   if (/^API \d/.test(msg)) return 'AI 服务暂时不可用，请稍后重试';
   return msg || 'AI 暂时无法响应';
 }

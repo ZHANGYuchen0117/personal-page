@@ -156,7 +156,7 @@
       showCacheNote(
         snapshot.length
           ? '云端暂时连不上，上面是你上次看到的内容。'
-          : '云端暂时连不上，等网络恢复后会自动刷新。',
+          : '云端暂时连不上，稍后点「重试」再试一次。',
         true
       );
     }).finally(function () {
@@ -841,7 +841,7 @@
       const hasCache = !loadedOnce && snapshot.length > 0;
       showCacheNote(hasCache
         ? '云端暂时连不上，上面是你上次看到的内容。'
-        : '云端暂时连不上，等网络恢复后会自动刷新。', true);
+        : '云端暂时连不上，稍后点「重试」再试一次。', true);
     });
 
     startRealtime();

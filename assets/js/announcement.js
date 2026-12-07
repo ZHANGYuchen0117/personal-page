@@ -217,7 +217,15 @@
       setTimeout(closeSignup, 1100);
     } catch (err) {
       console.error('[signup]', err);
-      if (signupStatus) signupStatus.textContent = '提交失败：可能网络拦了云端服务，换移动数据再试';
+      /* 别再把「服务下线」说成「换个网络」：先判断到底是哪种失败 */
+      const raw = String((err && err.message) || '');
+      const offline = err instanceof TypeError ||
+        /failed to fetch|load failed|network/i.test(raw);
+      if (signupStatus) {
+        signupStatus.textContent = offline
+          ? '提交失败：连不上云端，报名没有保存，稍后再试'
+          : '提交失败：' + (raw.replace(/^API \d+:\s*/, '') || '稍后再试');
+      }
     } finally {
       if (signupSubmit) signupSubmit.disabled = false;
     }
